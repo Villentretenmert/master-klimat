@@ -1,123 +1,278 @@
-/*
-	Prologue by HTML5 UP
-	html5up.net | @ajlkn
-	Free for personal and commercial use under the CCA 3.0 license (html5up.net/license)
-*/
+/* Мастер-Климат — интерактив сайта (без библиотек) */
+(function () {
+  'use strict';
 
-(function($) {
+  var COUNTER_ID = 103654833;           // номер счётчика Яндекс.Метрики
+  var WHATSAPP_PHONE = '79183892597';   // WhatsApp для заявок
 
-	var	$window = $(window),
-		$body = $('body'),
-		$nav = $('#nav');
+  /* Цели Метрики (метод reachGoal): click_phone, click_whatsapp, lead_form */
+  function reachGoal(name, params) {
+    try {
+      if (typeof window.ym === 'function') {
+        window.ym(COUNTER_ID, 'reachGoal', name, params || {});
+      }
+    } catch (err) { /* счётчик может быть заблокирован — не мешаем работе сайта */ }
+  }
 
-	// Breakpoints.
-		breakpoints({
-			wide:      [ '961px',  '1880px' ],
-			normal:    [ '961px',  '1620px' ],
-			narrow:    [ '961px',  '1320px' ],
-			narrower:  [ '737px',  '960px'  ],
-			mobile:    [ null,     '736px'  ]
-		});
+  /* ---------- UTM-метки: сохраняем на сессию, чтобы передать в заявку ---------- */
+  var UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'yclid'];
+  var utm = (function () {
+    var data = {};
+    try {
+      var params = new URLSearchParams(window.location.search);
+      UTM_KEYS.forEach(function (key) {
+        var value = params.get(key);
+        if (value) data[key] = value;
+      });
+      if (Object.keys(data).length) {
+        sessionStorage.setItem('mk_utm', JSON.stringify(data));
+      } else {
+        var saved = sessionStorage.getItem('mk_utm');
+        if (saved) data = JSON.parse(saved) || {};
+      }
+    } catch (err) { data = {}; }
+    return data;
+  })();
 
-	// Play initial animations on page load.
-		$window.on('load', function() {
-			window.setTimeout(function() {
-				$body.removeClass('is-preload');
-			}, 100);
-		});
+  /* ---------- Цели по кликам на телефон и WhatsApp ---------- */
+  document.addEventListener('click', function (event) {
+    var link = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+    if (!link) return;
+    var href = link.getAttribute('href') || '';
+    if (href.indexOf('tel:') === 0) {
+      reachGoal('click_phone');
+    } else if (href.indexOf('wa.me') !== -1) {
+      reachGoal('click_whatsapp');
+    }
+  });
 
-	// Nav.
-		var $nav_a = $nav.find('a');
+  /* ---------- Шапка: тень при прокрутке ---------- */
+  var header = document.querySelector('.site-header');
+  if (header) {
+    var onScroll = function () {
+      header.classList.toggle('is-scrolled', (window.scrollY || window.pageYOffset || 0) > 8);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
 
-		$nav_a
-			.addClass('scrolly')
-			.on('click', function(e) {
+  /* ---------- Мобильное меню ---------- */
+  var navToggle = document.getElementById('nav-toggle');
+  var nav = document.getElementById('site-nav');
+  if (navToggle && nav) {
+    var closeNav = function () {
+      nav.classList.remove('is-open');
+      navToggle.classList.remove('is-active');
+      navToggle.setAttribute('aria-expanded', 'false');
+      navToggle.setAttribute('aria-label', 'Открыть меню');
+    };
+    navToggle.addEventListener('click', function () {
+      var open = !nav.classList.contains('is-open');
+      nav.classList.toggle('is-open', open);
+      navToggle.classList.toggle('is-active', open);
+      navToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      navToggle.setAttribute('aria-label', open ? 'Закрыть меню' : 'Открыть меню');
+    });
+    nav.addEventListener('click', function (event) {
+      if (event.target.closest && event.target.closest('a')) closeNav();
+    });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && nav.classList.contains('is-open')) {
+        closeNav();
+        navToggle.focus();
+      }
+    });
+    document.addEventListener('click', function (event) {
+      if (!nav.classList.contains('is-open')) return;
+      if (nav.contains(event.target) || navToggle.contains(event.target)) return;
+      closeNav();
+    });
+    window.addEventListener('resize', function () {
+      if (window.innerWidth > 1100) closeNav();
+    });
+  }
 
-				var $this = $(this);
+  /* ---------- Кнопки «Заказать»: подставляем услугу в форму ---------- */
+  var serviceSelect = document.getElementById('lead-service');
+  if (serviceSelect) {
+    var serviceButtons = document.querySelectorAll('[data-service]');
+    Array.prototype.forEach.call(serviceButtons, function (el) {
+      el.addEventListener('click', function () {
+        var value = el.getAttribute('data-service');
+        for (var i = 0; i < serviceSelect.options.length; i++) {
+          if (serviceSelect.options[i].value === value) {
+            serviceSelect.selectedIndex = i;
+            break;
+          }
+        }
+      });
+    });
+  }
 
-				// External link? Bail.
-					if ($this.attr('href').charAt(0) != '#')
-						return;
+  /* ---------- Маска телефона ---------- */
+  var phoneInput = document.getElementById('lead-phone');
+  if (phoneInput) {
+    phoneInput.addEventListener('input', function () {
+      var digits = this.value.replace(/\D/g, '');
+      if (digits && digits.charAt(0) === '8') digits = '7' + digits.slice(1);
+      if (digits && digits.charAt(0) !== '7') digits = '7' + digits;
+      digits = digits.slice(0, 11);
+      if (!digits) { this.value = ''; return; }
+      var out = '+7';
+      if (digits.length > 1) out += ' (' + digits.slice(1, 4);
+      if (digits.length >= 5) out += ') ' + digits.slice(4, 7);
+      if (digits.length >= 8) out += '-' + digits.slice(7, 9);
+      if (digits.length >= 10) out += '-' + digits.slice(9, 11);
+      this.value = out;
+    });
+  }
 
-				// Prevent default.
-					e.preventDefault();
+  /* ---------- Форма заявки: собираем текст и открываем WhatsApp ---------- */
+  var form = document.getElementById('lead-form');
+  if (form) {
+    var statusBox = document.getElementById('form-status');
+    var leadName = document.getElementById('lead-name');
+    var leadComment = document.getElementById('lead-comment');
+    var leadConsent = document.getElementById('lead-consent');
+    var leadCompany = document.getElementById('lead-company');
 
-				// Deactivate all links.
-					$nav_a.removeClass('active');
+    var showStatus = function (text, linkUrl, isError) {
+      if (!statusBox) return;
+      statusBox.hidden = false;
+      statusBox.classList.toggle('is-error', !!isError);
+      statusBox.textContent = '';
+      if (!linkUrl) {
+        statusBox.textContent = text;
+        return;
+      }
+      var msg = document.createElement('span');
+      msg.appendChild(document.createTextNode(text));
+      var a = document.createElement('a');
+      a.href = linkUrl;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = 'нажмите сюда';
+      msg.appendChild(a);
+      msg.appendChild(document.createTextNode(' или позвоните по телефону +7 918 389-25-97.'));
+      statusBox.appendChild(msg);
+    };
 
-				// Activate link *and* lock it (so Scrollex doesn't try to activate other links as we're scrolling to this one's section).
-					$this
-						.addClass('active')
-						.addClass('active-locked');
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
 
-			})
-			.each(function() {
+      // ловушка для ботов: скрытое поле должно оставаться пустым
+      if (leadCompany && leadCompany.value) return;
 
-				var	$this = $(this),
-					id = $this.attr('href'),
-					$section = $(id);
+      var phone = phoneInput ? phoneInput.value.trim() : '';
+      var digits = phone.replace(/\D/g, '');
+      if (digits.length !== 11 || digits.charAt(0) !== '7') {
+        if (phoneInput) {
+          phoneInput.setCustomValidity('Укажите телефон в формате +7 (___) ___-__-__');
+          phoneInput.reportValidity();
+          phoneInput.addEventListener('input', function () { phoneInput.setCustomValidity(''); }, { once: true });
+        }
+        return;
+      }
+      if (leadConsent && !leadConsent.checked) {
+        leadConsent.reportValidity();
+        return;
+      }
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
 
-				// No section for this link? Bail.
-					if ($section.length < 1)
-						return;
+      var name = leadName ? leadName.value.trim() : '';
+      var service = serviceSelect ? serviceSelect.value : '';
+      var comment = leadComment ? leadComment.value.trim() : '';
 
-				// Scrollex.
-					$section.scrollex({
-						mode: 'middle',
-						top: '-10vh',
-						bottom: '-10vh',
-						initialize: function() {
+      var lines = ['Здравствуйте! Заявка с сайта master-klimat.site'];
+      if (name) lines.push('Имя: ' + name);
+      lines.push('Телефон: ' + phone);
+      if (service) lines.push('Услуга: ' + service);
+      if (comment) lines.push('Комментарий: ' + comment);
+      var utmKeys = Object.keys(utm);
+      if (utmKeys.length) {
+        lines.push('Источник: ' + utmKeys.map(function (key) { return key + '=' + utm[key]; }).join(', '));
+      }
 
-							// Deactivate section.
-								$section.addClass('inactive');
+      var url = 'https://wa.me/' + WHATSAPP_PHONE + '?text=' + encodeURIComponent(lines.join('\n'));
 
-						},
-						enter: function() {
+      var opened = false;
+      try { opened = !!window.open(url, '_blank', 'noopener'); } catch (err) { opened = false; }
 
-							// Activate section.
-								$section.removeClass('inactive');
+      reachGoal('lead_form', { service: service || 'не указана' });
 
-							// No locked links? Deactivate all links and activate this section's one.
-								if ($nav_a.filter('.active-locked').length == 0) {
+      showStatus(
+        opened ? 'Открываем WhatsApp… Если чат не открылся, ' : 'Не удалось автоматически открыть WhatsApp. ',
+        url,
+        false
+      );
+    });
+  }
 
-									$nav_a.removeClass('active');
-									$this.addClass('active');
+  /* ---------- Галерея: лайтбокс ---------- */
+  var dialog = document.getElementById('lightbox');
+  var works = Array.prototype.slice.call(document.querySelectorAll('.work'));
+  if (dialog && works.length) {
+    if (typeof dialog.showModal !== 'function') {
+      // запасной вариант для старых браузеров
+      works.forEach(function (item) {
+        item.addEventListener('click', function () {
+          window.open(item.getAttribute('data-full'), '_blank', 'noopener');
+        });
+      });
+    } else {
+      var lbImg = document.getElementById('lightbox-img');
+      var lbCap = document.getElementById('lightbox-cap');
+      var lbCount = document.getElementById('lightbox-count');
+      var current = 0;
 
-								}
+      var show = function (index) {
+        current = (index + works.length) % works.length;
+        var item = works[current];
+        var img = item.querySelector('img');
+        lbImg.src = item.getAttribute('data-full');
+        lbImg.alt = img ? img.alt : '';
+        lbCap.textContent = item.getAttribute('data-caption') || '';
+        lbCount.textContent = (current + 1) + ' / ' + works.length;
+      };
+      var closeLb = function () { dialog.close(); };
 
-							// Otherwise, if this section's link is the one that's locked, unlock it.
-								else if ($this.hasClass('active-locked'))
-									$this.removeClass('active-locked');
+      works.forEach(function (item, index) {
+        item.addEventListener('click', function () {
+          show(index);
+          dialog.showModal();
+          document.documentElement.classList.add('lb-open');
+        });
+      });
 
-						}
-					});
+      dialog.querySelector('.lightbox__close').addEventListener('click', closeLb);
+      dialog.querySelector('.lightbox__nav--prev').addEventListener('click', function () { show(current - 1); });
+      dialog.querySelector('.lightbox__nav--next').addEventListener('click', function () { show(current + 1); });
 
-			});
+      dialog.addEventListener('click', function (event) {
+        if (event.target === dialog) closeLb();
+      });
+      dialog.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowLeft') { show(current - 1); event.preventDefault(); }
+        if (event.key === 'ArrowRight') { show(current + 1); event.preventDefault(); }
+      });
+      dialog.addEventListener('close', function () {
+        document.documentElement.classList.remove('lb-open');
+        lbImg.src = '';
+      });
 
-	// Scrolly.
-		$('.scrolly').scrolly();
-
-	// Header (narrower + mobile).
-
-		// Toggle.
-			$(
-				'<div id="headerToggle">' +
-					'<a href="#header" class="toggle"></a>' +
-				'</div>'
-			)
-				.appendTo($body);
-
-		// Header.
-			$('#header')
-				.panel({
-					delay: 500,
-					hideOnClick: true,
-					hideOnSwipe: true,
-					resetScroll: true,
-					resetForms: true,
-					side: 'left',
-					target: $body,
-					visibleClass: 'header-visible'
-				});
-
-})(jQuery);
+      var touchX = null;
+      dialog.addEventListener('touchstart', function (event) {
+        touchX = event.changedTouches[0].clientX;
+      }, { passive: true });
+      dialog.addEventListener('touchend', function (event) {
+        if (touchX === null) return;
+        var dx = event.changedTouches[0].clientX - touchX;
+        touchX = null;
+        if (Math.abs(dx) > 45) show(dx < 0 ? current + 1 : current - 1);
+      }, { passive: true });
+    }
+  }
+})();
