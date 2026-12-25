@@ -275,4 +275,58 @@
       }, { passive: true });
     }
   }
+
+  /* ---------- Появление блоков при прокрутке ---------- */
+  var reduceMotion = false;
+  try { reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (err) {}
+  if (!reduceMotion && 'IntersectionObserver' in window) {
+    var revealEls = document.querySelectorAll('.reveal');
+    if (revealEls.length) {
+      document.documentElement.classList.add('js');
+      var revealObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          var el = entry.target;
+          el.classList.add('is-in');
+          revealObserver.unobserve(el);
+          // после анимации снимаем классы, чтобы не мешали hover-эффектам
+          window.setTimeout(function () { el.classList.remove('reveal', 'is-in'); }, 1100);
+        });
+      }, { rootMargin: '0px 0px -7% 0px', threshold: 0.06 });
+      Array.prototype.forEach.call(revealEls, function (el) { revealObserver.observe(el); });
+    }
+  }
+
+  /* ---------- Подсветка активного пункта меню ---------- */
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('.nav > a[href^="#"]'));
+  if (navLinks.length && 'IntersectionObserver' in window) {
+    var spySections = [];
+    navLinks.forEach(function (link) {
+      var sec = document.querySelector(link.getAttribute('href'));
+      if (sec) spySections.push(sec);
+    });
+    var spy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        navLinks.forEach(function (link) {
+          link.classList.toggle('is-active', link.getAttribute('href') === '#' + entry.target.id);
+        });
+      });
+    }, { rootMargin: '-42% 0px -52% 0px', threshold: 0 });
+    spySections.forEach(function (sec) { spy.observe(sec); });
+  }
+
+  /* ---------- Кнопка «Наверх» ---------- */
+  var toTop = document.getElementById('to-top');
+  if (toTop) {
+    var toggleToTop = function () {
+      toTop.classList.toggle('is-visible', (window.scrollY || window.pageYOffset || 0) > 700);
+    };
+    window.addEventListener('scroll', toggleToTop, { passive: true });
+    toggleToTop();
+    toTop.addEventListener('click', function () {
+      try { window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' }); }
+      catch (err) { window.scrollTo(0, 0); }
+    });
+  }
 })();

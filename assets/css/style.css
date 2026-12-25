@@ -66,7 +66,7 @@ h3 { font-size: 1.17rem; }
 
 p { margin: 0 0 1em; }
 
-section[id], [id="how"] { scroll-margin-top: 88px; }
+section[id], [id="how"] { scroll-margin-top: 78px; }
 
 .container {
   width: 100%;
@@ -147,11 +147,14 @@ summary:focus-visible {
 .btn--block { width: 100%; }
 
 .btn--accent {
-  background: var(--accent);
+  background: linear-gradient(180deg, #ffb53a 0%, #f79f12 100%);
   color: #231803;
-  box-shadow: 0 10px 24px rgba(248, 164, 28, .3);
+  box-shadow: 0 10px 24px rgba(248, 164, 28, .32), inset 0 1px 0 rgba(255, 255, 255, .35);
 }
-.btn--accent:hover { background: #ffb43b; }
+.btn--accent:hover { background: linear-gradient(180deg, #ffc052 0%, #ffa81c 100%); }
+
+.btn .btn__arr { transition: transform .2s; }
+.btn:hover .btn__arr { transform: translateX(3px); }
 
 .btn--ghost {
   background: rgba(255, 255, 255, .09);
@@ -448,7 +451,7 @@ summary:focus-visible {
    Секции
    ========================================================================== */
 .section { padding: 88px 0; }
-.section--alt { background: var(--sky-50); }
+.section--alt { background: linear-gradient(180deg, #f6fafd 0%, #eef6fc 100%); }
 
 .kicker {
   display: inline-flex;
@@ -512,6 +515,7 @@ summary:focus-visible {
   aspect-ratio: 4 / 3;
   object-fit: cover;
   background: var(--sky-100);
+  transition: transform .55s cubic-bezier(.2, .7, .2, 1);
 }
 .card__body {
   display: flex;
@@ -539,6 +543,60 @@ summary:focus-visible {
 .card__btn .ic { width: 17px; height: 17px; transition: transform .2s; }
 .card__btn:hover { border-color: var(--brand); background: var(--brand); color: #fff; }
 .card__btn:hover .ic { transform: translateX(3px); }
+
+/* Широкая карточка «Ремонт и обслуживание тепловых насосов» */
+.card--wide {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 44%) minmax(0, 1fr);
+}
+.card--wide__media { position: relative; min-height: 100%; background: var(--sky-100); }
+.card--wide__media .card__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.card--wide__body { justify-content: center; gap: 12px; padding: 32px 38px 32px 34px; }
+.card--wide__body h3 { font-size: clamp(1.3rem, 1.1rem + .7vw, 1.62rem); }
+.card--wide__body > p { flex: none; max-width: 64ch; }
+.card__tag {
+  align-self: flex-start;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--sky-100);
+  color: var(--brand);
+  font-size: .74rem;
+  font-weight: 800;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+}
+.card__list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 20px;
+  margin: 2px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.card__list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--ink);
+  font-size: .92rem;
+  font-weight: 600;
+  line-height: 1.42;
+}
+.card__list .ic { width: 19px; height: 19px; margin-top: 2px; color: #0b8a4b; stroke-width: 2.6; }
+
+@media (max-width: 860px) {
+  .card--wide { grid-template-columns: 1fr; }
+  .card--wide__media { min-height: 0; aspect-ratio: 16 / 9; }
+  .card--wide__body { padding: 22px 24px 24px; }
+  .card__list { grid-template-columns: 1fr; }
+}
 
 /* ==========================================================================
    Цены
@@ -1033,6 +1091,108 @@ html.lb-open { overflow: hidden; }
 .mobile-bar .mb-wa { background: var(--wa); }
 
 /* ==========================================================================
+   Визуальные улучшения: декор, анимации, интерактив
+   ========================================================================== */
+
+/* Снежинки-орнамент в hero и контактах */
+.hero__deco { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.hero__flake,
+.contacts__flake {
+  position: absolute;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  color: rgba(255, 255, 255, .09);
+  pointer-events: none;
+}
+.hero__flake--1 { top: -120px; right: 30%; width: 440px; height: 440px; animation: flake-spin 140s linear infinite; }
+.hero__flake--2 { bottom: -90px; left: -80px; width: 280px; height: 280px; color: rgba(255, 255, 255, .07); }
+.hero__flake--3 { top: 70px; left: 46%; width: 120px; height: 120px; color: rgba(255, 255, 255, .13); }
+.contacts__flake { top: -110px; right: -110px; width: 460px; height: 460px; color: rgba(255, 255, 255, .07); }
+.contacts__grid { position: relative; z-index: 1; }
+@keyframes flake-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* Подсветка активного пункта меню (scrollspy) */
+.nav > a.is-active { background: var(--sky-100); color: var(--brand); }
+
+/* Зум-иконка на фото галереи */
+.work__zoom {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .92);
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(-6px) scale(.9);
+  transition: opacity .25s, transform .25s;
+  pointer-events: none;
+}
+.work__zoom .ic { width: 18px; height: 18px; }
+.work:hover .work__zoom,
+.work:focus-visible .work__zoom { opacity: 1; transform: none; }
+.work__cap { transition: transform .35s; }
+.work:hover .work__cap { transform: translateY(-2px); }
+
+/* Hover-микроанимации */
+.card:hover .card__img { transform: scale(1.045); }
+.step { transition: transform .25s, box-shadow .25s; }
+.step:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.faq summary:hover { color: var(--brand); }
+
+/* Появление блоков при прокрутке (класс .js ставит main.js; без JS всё видно) */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity .7s cubic-bezier(.2, .7, .2, 1), transform .7s cubic-bezier(.2, .7, .2, 1);
+  transition-delay: var(--d, 0ms);
+}
+.js .reveal.is-in { opacity: 1; transform: none; }
+
+/* Кнопка «Наверх» */
+.to-top {
+  position: fixed;
+  right: 22px;
+  bottom: 26px;
+  z-index: 65;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--brand);
+  box-shadow: 0 12px 30px rgba(8, 46, 84, .24);
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px);
+  transition: opacity .25s, transform .25s, visibility .25s, background-color .2s, color .2s;
+}
+.to-top.is-visible { opacity: 1; visibility: visible; transform: none; }
+.to-top:hover { background: var(--brand); color: #fff; }
+.to-top .ic { width: 22px; height: 22px; transform: rotate(-90deg); }
+
+@media (max-width: 900px) {
+  .to-top { display: none; }
+}
+
+@media (max-width: 640px) {
+  .hero__flake--1 { top: -60px; right: -50px; width: 240px; height: 240px; }
+  .hero__flake--2 { width: 170px; height: 170px; bottom: -50px; left: -50px; }
+  .hero__flake--3 { display: none; }
+  .contacts__flake { top: -70px; right: -90px; width: 280px; height: 280px; }
+}
+
+/* ==========================================================================
    Адаптивность
    ========================================================================== */
 @media (max-width: 1360px) {
@@ -1103,6 +1263,7 @@ html.lb-open { overflow: hidden; }
 @media (max-width: 640px) {
   body { font-size: 16px; }
   .container { padding: 0 18px; }
+  section[id], [id="how"] { scroll-margin-top: 68px; }
   .section { padding: 64px 0; }
   .header__inner { height: 66px; gap: 12px; }
   .brand img { width: 42px; height: 42px; border-radius: 10px; }
